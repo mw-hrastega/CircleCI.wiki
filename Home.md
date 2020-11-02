@@ -1,1 +1,85 @@
-Welcome to the CircleCI wiki!
+-  [Overview](#overview)
+-  [Define MATLAB as Executable Capability](#define-matlab-as-executable-capability)
+-  [Configure Tasks](#configure-tasks)
+      -  [Run MATLAB Command](#run-matlab-command)
+      -  [Run MATLAB Tests](#run-matlab-tests)
+         - [Generate Test Artifacts](#generate-test-artifacts)
+         - [Specify Source Folder](#specify-source-folder)
+-  [See Also](#see-also)
+
+## Overview
+This plugin enables you to run MATLAB&reg; scripts, functions, and statements as part of your job. You also can run your MATLAB and Simulink&reg; tests, generate artifacts such as JUnit test results and HTML code coverage reports, and publish your results to Bamboo.
+
+## Define MATLAB as Executable Capability
+To run MATLAB code and Simulink models, MATLAB must be available as an executable capability in your Bamboo system. Once you have defined MATLAB as an executable capability, you can invoke it in your tasks. 
+
+To define MATLAB as an executable capability, navigate to the capability definition interface and follow these steps. The way to access the interface depends on how you want to define the executable capability. For more information, see [Defining a new executable capability](https://confluence.atlassian.com/bamboo/defining-a-new-executable-capability-289277164.html).
+
+1) From the **Capability Type** list, select **Executable**.
+2) From the **Type** list, select **MATLAB**.
+3) In the **Executable Label** box, type the name for the executable. Bamboo displays this name in the **Executable** list of your tasks. 
+4) In the **path** box, type the full path to the MATLAB root folder that should be used for the build.
+
+This figure shows an example of how to define MATLAB R2020b as an agent-specific executable capability for a Windows-based agent.
+
+![matlab_executable](https://user-images.githubusercontent.com/48831250/97729383-0e800c00-1aa9-11eb-8063-77760cf44d49.png)
+
+You can use the [`matlabroot`](https://www.mathworks.com/help/matlab/ref/matlabroot.html) function to return the full path to your desired MATLAB root folder. The path depends on the platform, MATLAB version, and installation location. This table shows examples of the root folder path on different platforms. 
+
+| Platform     | Path to MATLAB Root Folder      |
+|--------------|---------------------------------|
+| Windows&reg; | C:\Program Files\MATLAB\R2020b  |
+| Linux&reg;   | /usr/local/MATLAB/R2020b        |
+| macOS        | /Applications/MATLAB_R2020b.app |
+
+**Note:** If you do not define MATLAB as an executable capability in your Bamboo system, you cannot select it from the **Executable** list in the task configuration interface. However, you have the option to add MATLAB as an executable by clicking the **Add new executable** link in the task configuration panel.
+
+## Configure Tasks
+When you create a new job or configure an existing one, the plugin provides you with a task to run MATLAB scripts, functions, and statements. The plugin also provides a task to run MATLAB and Simulink tests and generate artifacts. You must specify a MATLAB executable for each task.
+
+### Run MATLAB Command
+The **Run MATLAB Command** task enables you to specify MATLAB commands tailored to your specific needs. For example, you can use this task to customize your test run or add a MATLAB-specific operation to your job.
+
+When you create or configure the **Run MATLAB Command** task, you must:
+1) Specify the MATLAB executable that should run the task. If your desired MATLAB version is already defined as an executable capability, select it from the **Executable** list in the task configuration plan. Otherwise, click the **Add new executable** link to specify an executable label and the full path to the desired MATLAB root folder.
+2) Type the MATLAB command you want to execute in the **Command** box. If you specify more than one command, use a comma or semicolon to separate the commands. When you use the task, all of the required files must be on the MATLAB search path.
+
+If you need to specify several commands, consider writing a MATLAB script or function as part of your working directory and executing this script or function instead. When specifying the script or function, do not include the file extension. For example, use MATLAB R2020b to run the commands in a file named `myscript.m` in your working directory.
+
+![run_matlab_command](https://user-images.githubusercontent.com/48831250/97718899-dd014380-1a9c-11eb-8aee-90ffff58b70f.png)
+
+MATLAB exits with exit code 0 if the specified script, function, or statement executes successfully without error. Otherwise, MATLAB terminates with a nonzero exit code, which causes the build to fail. You can use the [`assert`](https://www.mathworks.com/help/matlab/ref/assert.html) or [`error`](https://www.mathworks.com/help/matlab/ref/error.html) functions in the command to ensure that builds fail when necessary.
+
+**Note:** Test artifacts are not autogenerated if you choose to run tests using this task. You can generate your desired test artifacts by configuring the test runner in the script or function that you invoke from the **Command** box.
+
+### Run MATLAB Tests
+The **Run MATLAB Tests** task uses a default setting to run tests authored using the MATLAB Unit Testing Framework or Simulink Test&trade;. If your source code is organized into files and folders within a [MATLAB project](https://www.mathworks.com/help/matlab/projects.html), then the plugin includes any test files in the project that have been labeled as `Test`. If your code does not leverage a MATLAB project or uses a MATLAB release before R2019a, then the plugin includes all tests in the working directory, including its subfolders. The build fails if any of the included tests fails.
+
+To run the tests in your working directory, specify the MATLAB executable that should run the tests. If your desired MATLAB version is already defined as an executable capability, select it from the **Executable** list in the task configuration plan. Otherwise, click the **Add new executable** link to specify an executable label and the full path to the desired MATLAB root folder. For example, use MATLAB R2020b to run the tests in a MATLAB project in your working directory.
+
+![run_matlab_tests](https://user-images.githubusercontent.com/48831250/97892947-ae82a300-1cfe-11eb-9b88-944fa97db373.png)
+
+#### Generate Test Artifacts
+You can use the **Run MATLAB Tests** task to generate different types of test artifacts. To generate an artifact, select its type in the **Generate artifacts** section of the task configuration panel. By default, the plugin assigns each artifact a path relative to the working directory. However, you can override the default values:
+* If you select **JUnit test results**, you can specify the path in the **File path** box.
+* If you select **HTML code coverage**, you can specify the path in the **Folder path** box.
+
+For example, use MATLAB R2020b to run your tests, and generate a JUnit test results report and an HTML code coverage report at the specified locations in your working directory. 
+
+![run_matlab_tests_artifacts](https://user-images.githubusercontent.com/48831250/97892997-bb9f9200-1cfe-11eb-89f2-92d4c1092058.png)
+
+**Note:** When you do not select any of the test artifact check boxes, the tests still run, and test failures fail the build.
+
+#### Specify Source Folder
+With the **Run MATLAB Tests** task, you can specify the location of source code folder relative to the working directory. When you select **Specify source folder** and then specify a folder in the **Folder path** box, the plugin adds the specified folder and its subfolders to the top of the MATLAB search path. If you specify a source code folder and then choose to generate a coverage report, the plugin uses only the source code in the specified folder and its subfolders to generate the report.
+
+For example, run all the tests in your working directory and then generate an HTML code coverage report for the code in the `source` folder.
+
+![run_matlab_tests_source](https://user-images.githubusercontent.com/48831250/97893032-c5c19080-1cfe-11eb-8212-18202ca688df.png)
+
+**Note:** When you select **Specify source folder**, you can specify multiple folders in the **Folder path** box using a colon-separated or semicolon-separated list. 
+
+## See Also
+[Continuous Integration with MATLAB and Simulink](https://www.mathworks.com/solutions/continuous-integration.html)<br/>
+[Continuous Integration (MATLAB)](https://www.mathworks.com/help/matlab/continuous-integration.html)<br/>
+[Continuous Integration (Simulink Test)](https://www.mathworks.com/help/sltest/continuous-integration.html)
